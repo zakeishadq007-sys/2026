@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2026's Last Dance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --lilac: #c9a7ee;
+    --lilac-deep: #8a5fc7;
+    --sky: #87ceeb;
+    --sky-deep: #4fa8d8;
+    --ink: #4a2c7a;
+    --muted: #7a6a96;
+    --accent: #8a5fc7;
+    --rule: #e5d9f5;
+    --stage: #cdb4ee;
+    --font: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --pw: min(46vw, 40vh, 420px); /* album page width */
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--stage); color: var(--ink);
+    font-family: var(--font); font-size: 1.125rem; line-height: 1.7; overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  [hidden] { display: none !important; }
+
+  /* Background photo (set BACKGROUND_IMAGE in the script) */
+  #bg {
+    position: fixed; inset: 0; z-index: 0; opacity: 0.3; transition: opacity .9s ease;
+    background: linear-gradient(160deg, #cdb4ee, #bfe3f6) center / cover no-repeat;
+  }
+  #bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(201,167,238,.22), rgba(135,206,235,.38)); }
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+
+  /* Shared buttons */
+  .pill {
+    padding: 10px 18px; font: 600 .95rem var(--font);
+    color: #fff; background: rgba(74,44,122,.7);
+    border: 1px solid rgba(255,255,255,.5); border-radius: 999px; cursor: pointer;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  .pill:hover:not(:disabled) { background: rgba(138,95,199,.92); }
+  .pill:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+  .pill:disabled { opacity: .4; cursor: default; }
+  .pill.solid { background: var(--lilac-deep); border-color: var(--lilac-deep); }
+  #sound { position: fixed; top: 14px; right: 14px; z-index: 20; }
+  .send-letter { margin-top: 14px; display: inline-block; text-decoration: none; text-align: center; }
+  .arrow-btn {
+    position: fixed; right: 16px; top: 50%; margin-top: -28px; z-index: 20; width: 56px; height: 56px; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer; color: #fff;
+    border: 1px solid rgba(255,255,255,.7); background: rgba(138,95,199,.88);
+    box-shadow: 0 6px 18px rgba(74,44,122,.35); animation: nudgeR 1.8s ease-in-out infinite;
+  }
+  .arrow-btn:hover { background: rgba(110,70,175,.95); }
+  .arrow-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  @keyframes nudgeR { 50% { transform: translateX(7px); } }
+
+  /* ---------- iPhone-style passcode ---------- */
+  #gate {
+    position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 20px;
+    color: #fff; user-select: none; -webkit-user-select: none;
+    background: linear-gradient(rgba(120,90,185,.35), rgba(79,168,216,.35));
+    backdrop-filter: blur(30px) saturate(1.5); -webkit-backdrop-filter: blur(30px) saturate(1.5);
+    transition: opacity .6s ease;
+  }
+  #gate.leaving { opacity: 0; pointer-events: none; }
+  .ios { --k: clamp(58px, 10.4vh, 78px); display: flex; flex-direction: column; align-items: center; }
+  .ios .lock { margin-bottom: 6px; opacity: .95; }
+  .ios h1 { margin: 8px 0 20px; font-size: 1.3rem; font-weight: 400; letter-spacing: .01em; text-align: center; }
+  .dots { display: flex; gap: 18px; margin-bottom: clamp(24px, 6vh, 48px); }
+  .dots i { width: 13px; height: 13px; border: 1.5px solid #fff; border-radius: 50%; transition: background .12s; }
+  .dots i.on { background: #fff; }
+  .dots.shake { animation: shake .45s; }
+  @keyframes shake { 20%, 60% { transform: translateX(-12px); } 40%, 80% { transform: translateX(12px); } }
+  .pad { display: grid; grid-template-columns: repeat(3, var(--k)); gap: clamp(12px, 2.2vh, 18px) clamp(16px, 5vw, 24px); }
+  .pad button {
+    width: var(--k); height: var(--k); border: 0; border-radius: 50%; color: #fff; cursor: pointer;
+    background: rgba(255,255,255,.22); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font: 300 clamp(1.6rem, 4.2vh, 2.1rem)/1 -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font);
+    transition: background .35s ease; touch-action: manipulation;
+  }
+  .pad button:active { background: rgba(255,255,255,.72); color: var(--ink); transition: none; }
+  .pad button small { font-size: .56rem; font-weight: 600; letter-spacing: .2em; text-indent: .2em; height: .75rem; line-height: .75rem; margin-top: 2px; }
+  .pad button.txt { background: none; font-size: 1rem; font-weight: 500; }
+  .pad button.txt:active { background: none; color: rgba(255,255,255,.6); }
+  .pad .gap { width: var(--k); height: var(--k); }
+
+  /* ---------- Envelope ---------- */
+  #envelope-wrap {
+    position: fixed; inset: 0; z-index: 5; touch-action: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    perspective: 1000px; transition: opacity .6s ease, transform .8s ease;
+  }
+  #envelope-wrap.pop { animation: pop 1s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+  #envelope-wrap.gone { opacity: 0; transform: translateY(40px) scale(.9); pointer-events: none; }
+  #envelope-wrap.away { opacity: 0; transform: translate(-90vw, -10vh) rotate(-14deg); pointer-events: none; }
+  @keyframes pop { 0% { opacity: 0; transform: translateY(160px) scale(.5); } 100% { opacity: 1; transform: none; } }
+  .envelope { position: relative; width: min(88vw, 420px); aspect-ratio: 3 / 2; cursor: pointer; filter: drop-shadow(0 18px 24px rgba(74,44,122,.4)); }
+  .envelope:focus-visible { outline: 3px solid #fff; outline-offset: 8px; }
+  .envelope > * { position: absolute; left: 0; width: 100%; }
+  .env-back { top: 0; height: 100%; background: #b49be0; border-radius: 6px; }
+  .mini-letter { left: 6% !important; width: 88% !important; top: 8%; height: 80%; z-index: 2; background: #fff; border-radius: 3px; transition: transform .7s ease; }
+  .env-front { top: 0; height: 100%; z-index: 3; background: linear-gradient(135deg, #e3d4f7, #cfe9f8); border-radius: 6px; clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%); }
+  .env-flap {
+    top: 0; height: 56%; z-index: 4; background: linear-gradient(#d6c2f3, #c4abec); clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transform-origin: top center; transition: transform .6s ease .7s, z-index 0s linear 1s;
+  }
+  .seal {
+    z-index: 5; left: 50% !important; top: 56%; width: 56px !important; height: 56px; margin: -28px 0 0 -28px;
+    display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #b58cf0, var(--lilac-deep)); color: #fff; border-radius: 50%;
+    font-weight: 600; font-size: .95rem; box-shadow: 0 2px 6px rgba(0,0,0,.3); transition: opacity .3s ease 1.2s;
+  }
+  .envelope.open .env-flap { transform: rotateX(180deg); z-index: 1; transition: transform .6s ease, z-index 0s linear .3s; }
+  .envelope.open .mini-letter { transform: translateY(-62%); transition: transform .9s ease .45s; }
+  .envelope.open .seal { opacity: 0; transition-delay: 0s; }
+  .tap { margin: 36px 0 0; color: #fff; text-shadow: 0 1px 6px rgba(74,44,122,.6); font-size: 1.05rem; text-align: center; padding: 0 16px; }
+  .tap.nudge { animation: nudge 1.8s ease-in-out infinite; }
+  @keyframes nudge { 50% { transform: translateX(-12px); } }
+
+  /* ---------- Letter reader ---------- */
+  #reader { position: fixed; inset: 0; z-index: 6; overflow-y: auto; padding: 36px 16px 40px; opacity: 0; pointer-events: none; touch-action: pan-y; }
+  #reader.show { opacity: 1; pointer-events: auto; animation: rise 1s cubic-bezier(.2, .9, .3, 1) backwards; }
+  #reader.hide { opacity: 1; pointer-events: none; animation: sink .8s ease-in forwards; }
+  @keyframes rise { 0% { opacity: 0; transform: translateY(35vh) scale(.45); } 100% { opacity: 1; transform: none; } }
+  @keyframes sink { to { opacity: 0; transform: translateY(35vh) scale(.45); } }
+  .letter {
+    max-width: 720px; margin: 0 auto; padding: 64px clamp(24px, 7vw, 80px);
+    background: #fff; border-top: 6px solid; border-image: linear-gradient(90deg, var(--lilac), var(--sky)) 1;
+    box-shadow: 0 1px 2px rgba(74,44,122,.2), 0 20px 48px rgba(74,44,122,.4);
+    user-select: none; -webkit-user-select: none; cursor: pointer;
+  }
+  .letterhead { margin-bottom: 40px; padding-bottom: 20px; border-bottom: 1px solid var(--rule); }
+  .letterhead h1 { margin: 0; font-size: clamp(2rem, 6vw, 2.75rem); font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; }
+  .letterhead p { margin: 6px 0 0; color: var(--muted); font-size: 1rem; }
+  .date { color: var(--muted); margin: 0 0 28px; }
+  .letter p { margin: 0 0 1.2em; max-width: 62ch; }
+  .letter h2 { margin: 2.2em 0 .6em; font-size: 1.3rem; font-weight: 600; color: var(--accent); }
+  .closing { margin-top: 2.4em; }
+  .hint { max-width: 720px; margin: 16px auto 0; text-align: center; font: .9rem var(--font); color: #fff; text-shadow: 0 1px 6px rgba(74,44,122,.7); }
+
+  /* ---------- Album book ---------- */
+  #album {
+    position: fixed; inset: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
+    opacity: 0; visibility: hidden; transform: translate(40vw, 30vh) scale(.8);
+    transition: opacity .9s ease, transform .9s cubic-bezier(.2, .9, .3, 1), visibility 0s .9s;
+  }
+  #album.in { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+  #album-back { position: fixed; top: 14px; left: 14px; }
+  #album .send-letter { margin-top: -10px; }
+  .book-stage { perspective: 2000px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+  .book { position: relative; width: calc(var(--pw) * 2); height: calc(var(--pw) * 1.3); transform-style: preserve-3d; transition: transform .9s ease; }
+  .book.at-start { transform: translateX(calc(var(--pw) * -.5)); }
+  .book.at-end { transform: translateX(calc(var(--pw) * .5)); }
+  .leaf { position: absolute; top: 0; left: 50%; width: 50%; height: 100%; transform-origin: left center; transform-style: preserve-3d; transition: transform 1s ease, z-index 0s .5s; }
+  .leaf.flipped { transform: rotateY(-180deg); }
+  .face {
+    position: absolute; inset: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    padding: 5%; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    background: #fff; box-shadow: 0 8px 22px rgba(74,44,122,.4);
+  }
+  .face.fr { border-radius: 0 6px 6px 0; box-shadow: inset 14px 0 14px -14px rgba(74,44,122,.4), 0 8px 22px rgba(74,44,122,.4); }
+  .face.rear { transform: rotateY(180deg); border-radius: 6px 0 0 6px; box-shadow: inset -14px 0 14px -14px rgba(74,44,122,.4), 0 8px 22px rgba(74,44,122,.4); }
+
+  /* Cover and back cover: the title is sized from the page width so it always stays inside the frame */
+  .face.cover { background: linear-gradient(145deg, #b98fe8, #8a5fc7 55%, #6fb9e6); color: #fff; text-align: center; padding: 15%; }
+  .face.cover::before { content: ""; position: absolute; inset: 12px; border: 1.5px solid rgba(255,255,255,.65); border-radius: 4px; pointer-events: none; }
+  .face.cover::after { content: ""; position: absolute; inset: 20px; border: 1px dashed rgba(255,255,255,.4); border-radius: 3px; pointer-events: none; }
+  .face.cover h2 {
+    margin: 0; max-width: 100%;
+    font-size: calc(var(--pw) * .105); line-height: 1.2; font-weight: 600;
+    text-wrap: balance; overflow-wrap: anywhere;
+    text-shadow: 0 2px 8px rgba(74,44,122,.4);
+  }
+  .endnote { margin: 0; font-size: clamp(1rem, 3vw, 1.6rem); color: var(--accent); text-align: center; font-weight: 500; }
+
+  /* Photo pages: a simple grid, size set by PHOTOS_PER_PAGE */
+  .photos { flex: 1; width: 100%; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--rows), 1fr); gap: clamp(6px, 1.6vw, 14px); padding: 3px; }
+  .shot { margin: 0; min-height: 0; min-width: 0; background: rgba(201,167,238,.2); }
+  .shot:nth-child(odd) { transform: rotate(-1.2deg); }
+  .shot:nth-child(even) { transform: rotate(1deg); }
+  .shot img { width: 100%; height: 100%; object-fit: cover; display: block; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(74,44,122,.35); pointer-events: none; -webkit-user-drag: none; opacity: 0; transition: opacity .35s ease; }
+  .shot img.ld { opacity: 1; }
+  .ph { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 1.2rem var(--font); color: var(--lilac-deep); background: rgba(201,167,238,.18); border: 2px dashed var(--lilac); border-radius: 3px; text-align: center; overflow: hidden; }
+  .ph small { font-size: .6rem; color: var(--muted); max-width: 90%; overflow-wrap: anywhere; line-height: 1.2; }
+  .controls { display: flex; align-items: center; gap: 16px; color: #fff; text-shadow: 0 1px 6px rgba(74,44,122,.6); font: .95rem var(--font); }
+  #count { min-width: 140px; text-align: center; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #envelope-wrap.pop, #reader.show, .tap.nudge { animation-duration: .01s; }
+    .leaf, .book { transition-duration: .01s; }
+    .arrow-btn { animation: none; }
+  }
+  @media print {
+    body { background: #fff; overflow: visible; }
+    #bg, #fx, #gate, #envelope-wrap, #album, .pill, .hint, .arrow-btn { display: none !important; }
+    #reader { position: static; opacity: 1 !important; padding: 0; animation: none; }
+    .letter { box-shadow: none; max-width: none; padding: 0; border-top: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="bg"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<!-- iPhone-style passcode -->
+<section id="gate" aria-label="Enter passcode">
+  <div class="ios">
+    <svg class="lock" width="24" height="30" viewBox="0 0 24 30" fill="none" stroke="#fff" stroke-width="2.5" aria-hidden="true"><rect x="3" y="13" width="18" height="14" rx="3" fill="#fff" stroke="none"/><path d="M7 13V9a5 5 0 0 1 10 0v4"/></svg>
+    <h1 id="gate-title">Enter Passcode</h1>
+    <div class="dots" id="dots" aria-live="polite"><i></i><i></i><i></i><i></i></div>
+    <div class="pad" id="pad">
+      <button type="button" data-d="1">1<small>&nbsp;</small></button>
+      <button type="button" data-d="2">2<small>ABC</small></button>
+      <button type="button" data-d="3">3<small>DEF</small></button>
+      <button type="button" data-d="4">4<small>GHI</small></button>
+      <button type="button" data-d="5">5<small>JKL</small></button>
+      <button type="button" data-d="6">6<small>MNO</small></button>
+      <button type="button" data-d="7">7<small>PQRS</small></button>
+      <button type="button" data-d="8">8<small>TUV</small></button>
+      <button type="button" data-d="9">9<small>WXYZ</small></button>
+      <span class="gap"></span>
+      <button type="button" data-d="0">0<small>&nbsp;</small></button>
+      <button type="button" class="txt" id="del">Cancel</button>
+    </div>
+  </div>
+</section>
+
+<div id="envelope-wrap" hidden>
+  <div class="envelope" id="envelope" role="button" tabindex="0" aria-label="Open the letter">
+    <div class="env-back"></div>
+    <div class="mini-letter"></div>
+    <div class="env-front"></div>
+    <div class="env-flap"></div>
+    <div class="seal">2026</div>
+  </div>
+  <p class="tap" id="tap">Buka suratnyaa!!</p>
+  <a class="pill send-letter" id="send-env" href="https://pseudonym.site/kiokuzie" target="_blank" rel="noopener noreferrer" hidden>Send me an anonymous letter</a>
+</div>
+
+<button class="pill" id="sound" type="button" hidden aria-pressed="false">Mute</button>
+<button class="arrow-btn" id="to-album" type="button" hidden aria-label="See the 2026 album">
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+</button>
+
+<div id="reader">
+  <main class="letter" id="letter">
+    <header class="letterhead">
+      <h1>keii's fullfilled promises in 2026</h1>
+    </header>
+
+    <p class="date">December 31, 2026</p>
+
+    <p>Dear you,</p>
+
+    <p>As the year winds down, I wanted to having you a year end letter and I hope this letter finds you well yaa!!</p>
+
+    <p>Tahun inii unexpectedly so many things happen. This is half on my way to be in the 2nd year of college yet so many plot twist pass through. Some of it were done, and while others are still ongoing.</p>
+
+    <p>Diakhir 2025, aku buat vision board, dimana one of my wishes adalah ketemu lebih banyak orang baru, temen baru, new experiences dan banyakin buat hal2 seru. Aku ga nyangka hal tersebut super-duper sangat-amat tercapai because thankgod I MET U GUYS!!! You don't know how you mean to me so much. Terlebih setelah masa dimana aku 
+sedikit down karena kesalahanku terlalu menggantungkan kebahagiaanku di orang yang aku sayang🥹. Adanya kamu, kalian semua nemenin aku dan bantu aku buat bener-bener sembuh... I don't how much grateful I've met you. Tahun ini, there's so many promises I put on, dan aku minta maaf atas semua kelalaian aku karena belum bisa menepatinya. 
+Deep down, I never meant to being ignorant, aku juga ingat atas apa yang udah aku ucapkann, but somehow, to having it fulfilled, it drains me as if I'm being drag again to that painful memories and heartbreak. 
+Aku minta maaf udah jadi Zakeisha yang terkadang annoying, clumsy, pelupa, overthinking and selfish. Aku minta maaf terkadang menumpahkan beban masalah yang seharusnya ga ada di pikiran kalian just because I've overshred it to you.
+    </p>
+    <p> Move ahead to 2027, aku berdoa agar kita menemukan source of our happiness, source of our strength and spark. Aku yakin keberuntungan, kebahagiaan, kesehatan, kedamaian, kepintaran, kesabaran dan rezeki akan senantiasa mengikuti kita di tahun ini juga kedepannya.
+      I hope the memories we made in 2026 will be our strength to keep moving forward and to keep being better version of ourselves. I hope we can keep being each other's support system, and I hope we can keep being each other's happiness. I hope we can keep being each other's home. 
+      Apapun yang kalian hadapi, semoga semesta selalu mempertemukan kalian dengan orang-orang baik, hal-hal baik dan niat yang baik. 
+      Aku juga berharap kita bisa memanggil frekuensi keberuntungan yang smembuat kita memanifestasikan hal-hal yang kita inginkan. 
+      Hubungan yang lancar, komunikasi yang baik, kesehatan yang baik, rezeki yang lancar, dan kebahagiaan yang berlimpah. Semoga kita bisa menjadi pribadi yang lebih baik lagi kedepannya.
+    </p>
+    <p> For them who choose to leave, what a great time spending time with them. I hope all my mistake are forgiven dan aku sendiri sudah merelakan apapun yang telah terjadi.</p>
+    <p> If you guys have something that you want to tell me, please don't hesitate to tell me. Aku akan selalu ada buat kalian and I'm all ears to having your stories.</p>
+    <p> Zakeisha 2026 maybe the worst Zakeisha that you see this whole year, and I promise I'll try to be a new Zakeisha with her better version of herself. I think that's all from my end-year letter and nice to meet you!</p>
+    <p class="closing">With love,</p>
+    <p>Zakeisha</p>
+  </main>
+  <p class="hint">Tap or click the letter to close it</p>
+</div>
+
+<section id="album" aria-label="2026 recap album">
+  <button class="pill" id="album-back" type="button">Back to the envelope</button>
+  <div class="book-stage" id="book-stage"><div class="book at-start" id="book"></div></div>
+  <div class="controls">
+    <button class="pill" id="prev" type="button">Previous</button>
+    <span id="count" aria-live="polite"></span>
+    <button class="pill solid" id="next" type="button">Next</button>
+  </div>
+  <a class="pill send-letter" id="send-album" href="https://pseudonym.site/kiokuzie" target="_blank" rel="noopener noreferrer">Send me an anonymous letter</a>
+</section>
+
+<script>
+(function () {
+  /* ================= YOUR SETTINGS ================= */
+  var PASSCODE = "2026";
+
+  // 1) Background picture: file path next to this HTML file, or a full image URL.
+  var BACKGROUND_IMAGE = "background.jpeg";
+
+  // 2) Background music: path to your audio file. Leave "" to disable music.
+  var MUSIC_FILE = "Streetcar.mp3";
+  var MUSIC_VOLUME = 0.6; // 0 to 1
+
+  // 3) Album: one big collection of photos, no months.
+  var ALBUM_TITLE = "2026 Recap";
+  var PHOTOS_PER_PAGE = 4;   // 1, 2, 4, 6 or 8 photos on each page
+
+  // Option A: list your photos in the order you want them.
+  var ALBUM_PHOTOS = ["1.JPEG", "2.JPEG", "3.JPEG", "4.JPEG", 
+                      "5.JPEG", "6.JPEG", "7.JPEG", "8.JPEG", 
+                      "9.JPEG", "10.JPEG", "11.JPEG", "12.JPEG",
+                      "13.JPEG", "14.JPEG", "15.JPEG", "16.JPEG",
+                      "17.JPEG", "18.JPEG", "19.JPEG", "20.JPEG",
+                      "21.JPEG", "22.JPEG", "23.JPEG", "24.JPEG",
+                      "25.JPEG", "26.JPEG", "27.JPEG", "28.JPEG",
+                      "29.JPEG", "30.JPEG", "31.JPEG", "32.JPEG",
+                      "33.JPEG", "34.JPEG", "35.JPEG", "36.JPEG",
+                      "37.JPEG", "38.JPEG", "39.JPEG", "40.JPEG",
+                      "41.JPEG", "42.JPEG", "43.JPEG", "44.JPEG",
+                      "45.JPEG", "46.JPEG", "47.JPEG", "48.JPEG",
+                      "49.JPEG", "50.JPEG", "51.JPEG", "52.JPEG",
+                      "53.JPEG", "54.JPEG", "55.JPEG", "56.JPEG",
+                      "57.JPEG", "58.JPEG", "59.JPEG", "60.JPEG",];
+
+  // Only used if the list above is empty: files named 1.jpg, 2.jpg ... ({n} = 1, 2, 3 / {nn} = 01, 02, 03)
+  var ALBUM_PHOTO_PATTERN = "";
+  var ALBUM_COUNT = 0;
+
+  // 4) Anonymous letters: the "Send me an anonymous letter" button opens this page in a new tab.
+  var ANON_LETTER_URL = "https://pseudonym.site/kiokuzie";
+  /* ================================================== */
+
+  function $(id) { return document.getElementById(id); }
+  var gate = $("gate"), dotsEl = $("dots"), delBtn = $("del");
+  var wrap = $("envelope-wrap"), env = $("envelope"), tap = $("tap");
+  var reader = $("reader"), soundBtn = $("sound"), toAlbumBtn = $("to-album");
+  var album = $("album"), book = $("book"), stage = $("book-stage");
+  var prevBtn = $("prev"), nextBtn = $("next"), countEl = $("count");
+  var sendEnv = $("send-env"), sendAlbum = $("send-album");
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var view = "gate"; // gate | unlocking | envelope | letter | closing | closed | album
+
+  sendEnv.href = ANON_LETTER_URL; sendAlbum.href = ANON_LETTER_URL;
+
+  if (BACKGROUND_IMAGE) {
+    $("bg").style.backgroundImage = 'url("' + BACKGROUND_IMAGE.replace(/"/g, "%22") + '"), linear-gradient(160deg, #cdb4ee, #bfe3f6)';
+  }
+
+  /* ---------------- Fireworks (auto + tap/click popup) ---------------- */
+  var canvas = $("fx"), ctx = canvas.getContext("2d");
+  var W = 0, H = 0, rockets = [], sparks = [], running = false, MAX = reduce ? 600 : 2600;
+
+  function resize() {
+    var dpr = window.devicePixelRatio || 1;
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+  function color() {
+    var r = Math.random();
+    if (r < 0.28) return "hsl(" + rand(262, 285) + ",85%,76%)";
+    if (r < 0.52) return "hsl(" + rand(193, 205) + ",95%,72%)";
+    if (r < 0.74) return "hsl(0,0%,100%)";
+    if (r < 0.88) return "hsl(" + rand(315, 335) + ",95%,80%)";
+    return "hsl(" + rand(42, 50) + ",100%,72%)";
+  }
+
+  function launch(x) {
+    var ty = rand(0.12, 0.42) * H;
+    rockets.push({ x: x == null ? rand(0.1, 0.9) * W : x, y: H, vy: -Math.sqrt(2 * 0.18 * (H - ty)), c: color() });
+  }
+
+  function burst(x, y, kind) {
+    kind = kind || pick(["peony", "ring", "willow", "double", "peony", "ring"]);
+    var c1 = color(), c2 = color(), i, a, s, n;
+    var red = reduce ? 0.4 : 1;
+    function add(vx, vy, c, decay, size, grav) {
+      if (sparks.length > MAX) return;
+      sparks.push({ x: x, y: y, vx: vx, vy: vy, life: 1, decay: decay, c: c, s: size, g: grav, tw: Math.random() < 0.4 });
+    }
+    for (i = 0; i < 6; i++) add(rand(-0.6, 0.6), rand(-0.6, 0.6), "#fff", 0.06, rand(3, 6), 0);
+
+    if (kind === "peony") {
+      n = Math.round(120 * red);
+      for (i = 0; i < n; i++) { a = Math.random() * 6.2832; s = rand(1.2, 6.8); add(Math.cos(a) * s, Math.sin(a) * s, Math.random() < 0.6 ? c1 : c2, rand(0.008, 0.017), rand(1.6, 2.8), 0.05); }
+    } else if (kind === "ring") {
+      n = Math.round(80 * red);
+      for (i = 0; i < n; i++) { a = (i / n) * 6.2832; add(Math.cos(a) * 4.8, Math.sin(a) * 4.8, c1, 0.011, 2.4, 0.04); }
+      for (i = 0; i < n / 2; i++) { a = (i / (n / 2)) * 6.2832; add(Math.cos(a) * 2.6, Math.sin(a) * 2.6, c2, 0.013, 2, 0.04); }
+    } else if (kind === "willow") {
+      n = Math.round(100 * red);
+      for (i = 0; i < n; i++) { a = Math.random() * 6.2832; s = rand(1, 4.4); add(Math.cos(a) * s, Math.sin(a) * s, Math.random() < 0.7 ? "hsl(" + rand(42, 50) + ",100%,75%)" : "#fff", rand(0.004, 0.008), 2, 0.085); }
+    } else {
+      n = Math.round(60 * red);
+      for (i = 0; i < n; i++) { a = (i / n) * 6.2832; add(Math.cos(a) * 3, Math.sin(a) * 3, c1, 0.012, 2.4, 0.04); }
+      for (i = 0; i < n * 1.4; i++) { a = Math.random() * 6.2832; s = rand(3.4, 6.8); add(Math.cos(a) * s, Math.sin(a) * s, c2, rand(0.01, 0.018), 2, 0.05); }
+    }
+  }
+
+  function frame() {
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fillStyle = "rgba(0,0,0,0.2)";
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = "lighter";
+
+    for (var i = rockets.length - 1; i >= 0; i--) {
+      var r = rockets[i];
+      r.y += r.vy; r.vy += 0.18;
+      ctx.fillStyle = r.c; ctx.fillRect(r.x, r.y, 2.5, 9);
+      if (sparks.length < MAX && Math.random() < 0.6) sparks.push({ x: r.x, y: r.y + 8, vx: rand(-0.3, 0.3), vy: rand(0.4, 1.2), life: 1, decay: 0.05, c: "#fff", s: 1.4, g: 0.02, tw: false });
+      if (r.vy >= -0.5) { burst(r.x, r.y); rockets.splice(i, 1); }
+    }
+    for (var j = sparks.length - 1; j >= 0; j--) {
+      var p = sparks[j];
+      p.x += p.vx; p.y += p.vy; p.vx *= 0.985; p.vy = p.vy * 0.985 + p.g; p.life -= p.decay;
+      if (p.life <= 0) { sparks.splice(j, 1); continue; }
+      ctx.globalAlpha = Math.min(1, p.life * 1.3) * (p.tw && p.life < 0.7 ? 0.4 + Math.random() * 0.6 : 1);
+      ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  }
+
+  function startFireworks() {
+    if (running) return;
+    running = true;
+    frame();
+    var n = reduce ? 4 : 14;
+    for (var i = 0; i < n; i++) setTimeout(launch, i * 260);
+    setInterval(function () {
+      launch();
+      if (!reduce && Math.random() < 0.7) setTimeout(launch, 220);
+      if (!reduce && Math.random() < 0.35) setTimeout(launch, 450);
+    }, 1000);
+  }
+
+  // Tap / click anywhere = a firework pops right there 
+  document.addEventListener("pointerdown", function (e) {
+    if (!running || !e.isPrimary) return;
+    burst(e.clientX, e.clientY);
+    if (!reduce && Math.random() < 0.5) setTimeout(function () { burst(e.clientX + rand(-40, 40), e.clientY + rand(-40, 40), "peony"); }, 120);
+  });
+
+  /* ---------------- Background music (your audio file) ---------------- */
+  var bgm = null, muted = false;
+  function startMusic() {
+    if (!MUSIC_FILE) return;
+    if (!bgm) {
+      bgm = new Audio(MUSIC_FILE);
+      bgm.loop = true; bgm.volume = MUSIC_VOLUME; bgm.muted = muted;
+      bgm.addEventListener("error", function () { soundBtn.hidden = true; });
+    }
+    var pr = bgm.play();
+    if (pr && pr.catch) pr.catch(function () {});
+    soundBtn.hidden = false;
+  }
+  soundBtn.addEventListener("click", function () {
+    muted = !muted;
+    if (bgm) bgm.muted = muted;
+    soundBtn.textContent = muted ? "Unmute" : "Mute";
+    soundBtn.setAttribute("aria-pressed", String(muted));
+  });
+
+  /* ---------------- iPhone passcode ---------------- */
+  var entered = "";
+  function paintDots() {
+    var d = dotsEl.children;
+    for (var i = 0; i < d.length; i++) d[i].classList.toggle("on", i < entered.length);
+    delBtn.textContent = entered.length ? "Delete" : "Cancel";
+  }
+  function press(d) {
+    if (view !== "gate" || entered.length >= 4) return;
+    entered += d; paintDots();
+    if (entered.length === 4) setTimeout(check, 160);
+  }
+  function backspace() {
+    if (view !== "gate") return;
+    entered = entered.slice(0, -1); paintDots();
+  }
+  function check() {
+    if (entered === PASSCODE) {
+      view = "unlocking";
+      gate.classList.add("leaving");
+      startFireworks();
+      startMusic();
+      setTimeout(function () {
+        gate.hidden = true; wrap.hidden = false; wrap.classList.add("pop"); view = "envelope"; env.focus({ preventScroll: true });
+      }, 600);
+    } else {
+      $("gate-title").textContent = "Try Again";
+      dotsEl.classList.remove("shake"); void dotsEl.offsetWidth; dotsEl.classList.add("shake");
+      if (navigator.vibrate) navigator.vibrate(200);
+      setTimeout(function () { entered = ""; paintDots(); $("gate-title").textContent = "Enter Passcode"; }, 450);
+    }
+  }
+  $("pad").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    if (b.id === "del") { backspace(); return; }
+    if (b.dataset.d) press(b.dataset.d);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (view !== "gate") return;
+    if (e.key >= "0" && e.key <= "9") press(e.key);
+    else if (e.key === "Backspace") backspace();
+  });
+
+  /* ---------------- Open / close the letter ---------------- */
+  function openEnvelope() {
+    if (view !== "envelope" && view !== "closed") return;
+    view = "letter";
+    tap.classList.remove("nudge"); tap.hidden = true; toAlbumBtn.hidden = true; sendEnv.hidden = true;
+    env.classList.add("open");
+    startMusic();
+    setTimeout(function () {
+      wrap.classList.remove("pop"); wrap.classList.add("gone");
+      reader.classList.add("show"); reader.scrollTop = 0;
+    }, 1700);
+  }
+
+  function closeLetter() {
+    if (view !== "letter") return;
+    view = "closing";
+    reader.classList.add("hide");
+    setTimeout(function () {
+      reader.classList.remove("show", "hide");
+      wrap.classList.remove("gone");
+      env.classList.remove("open");
+    }, 800);
+    setTimeout(function () {
+      view = "closed";
+      tap.hidden = false;
+      tap.textContent = "Tap the arrow or swipe left to see the 2026 album";
+      tap.classList.add("nudge");
+      toAlbumBtn.hidden = false;
+      sendEnv.hidden = false;
+    }, 2500);
+  }
+
+  var swiped = false;
+  env.addEventListener("click", function () { if (swiped) { swiped = false; return; } openEnvelope(); });
+  env.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openEnvelope(); } });
+
+  /* Tap / click the letter, or swipe it left -> it closes back into the envelope */
+  reader.addEventListener("click", function () { if (view === "letter") closeLetter(); });
+
+  var rx = 0, ry = 0, rActive = false;
+  reader.addEventListener("pointerdown", function (e) { rx = e.clientX; ry = e.clientY; rActive = true; });
+  reader.addEventListener("pointerup", function (e) {
+    if (!rActive) return; rActive = false;
+    if (view !== "letter") return;
+    var dx = e.clientX - rx, dy = e.clientY - ry;
+    if (dx < -70 && Math.abs(dx) > Math.abs(dy) * 1.4) closeLetter();
+  });
+  reader.addEventListener("pointercancel", function () { rActive = false; });
+
+  var sx = 0, sy = 0;
+  wrap.addEventListener("pointerdown", function (e) { sx = e.clientX; sy = e.clientY; swiped = false; });
+  wrap.addEventListener("pointerup", function (e) {
+    if (view !== "closed") return;
+    var dx = e.clientX - sx, dy = e.clientY - sy;
+    if (dx < -50 && Math.abs(dx) > Math.abs(dy)) { swiped = true; toAlbum(); }
+  });
+
+  function toAlbum() {
+    if (view !== "closed") return;
+    view = "album";
+    toAlbumBtn.hidden = true;
+    wrap.classList.add("away");
+    album.classList.add("in");
+    nextBtn.focus({ preventScroll: true });
+  }
+  function fromAlbum() {
+    if (view !== "album") return;
+    view = "closed";
+    toAlbumBtn.hidden = false;
+    album.classList.remove("in");
+    wrap.classList.remove("away");
+  }
+  $("album-back").addEventListener("click", fromAlbum);
+  toAlbumBtn.addEventListener("click", toAlbum);
+
+  /* ---------------- Album book: cover + photo pages + back cover ---------------- */
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+  function pad2(n) { return n < 10 ? "0" + n : "" + n; }
+  function coverFace(title) {
+    var f = el("div", "face cover");
+    f.appendChild(el("h2", "", title));
+    return f;
+  }
+
+  /* Photos load only for the pages near the one you are looking at, and are released again when you move away.
+     This keeps phones from running out of memory (which is what makes some photos silently fail to show).
+     If a file is not found, other spellings of the extension (.jpeg .JPEG .jpg .JPG .png .PNG) are tried. */
+  var IMG_EXT = /\.(jpe?g|png|webp|gif)$/i;
+  var ALT_EXT = [".jpeg", ".JPEG", ".jpg", ".JPG", ".png", ".PNG"];
+  function candidates(src) {
+    var out = [src];
+    if (IMG_EXT.test(src)) {
+      var base = src.replace(IMG_EXT, "");
+      ALT_EXT.forEach(function (x) { if (out.indexOf(base + x) < 0) out.push(base + x); });
+    }
+    return out;
+  }
+  function showMissing(o) {
+    o.state = "failed";
+    o.fig.textContent = "";
+    var ph = el("div", "ph");
+    ph.appendChild(el("span", "", "+"));
+    if (o.name) ph.appendChild(el("small", "", o.name));
+    o.fig.appendChild(ph);
+  }
+  function loadPhoto(o) {
+    if (o.state === "on" || o.state === "failed") return;
+    o.state = "on"; o.img.src = o.cands[o.idx];
+  }
+  function unloadPhoto(o) {
+    if (o.state !== "on") return;
+    o.state = "off"; o.img.classList.remove("ld"); o.img.removeAttribute("src");
+  }
+  function makePhoto(src, i) {
+    var fig = el("figure", "shot"), img = el("img");
+    img.alt = "Photo " + (i + 1); img.draggable = false; img.decoding = "async";
+    var o = { fig: fig, img: img, cands: src ? candidates(src) : [], idx: 0, state: "off", name: src ? src.split("/").pop() : "" };
+    img.onload = function () { if (o.state === "on") img.classList.add("ld"); };
+    img.onerror = function () {
+      if (o.state !== "on") return;
+      o.idx++;
+      if (o.idx < o.cands.length) img.src = o.cands[o.idx]; else showMissing(o);
+    };
+    fig.appendChild(img);
+    if (!src) showMissing(o);
+    return o;
+  }
+
+  // Build the flat photo list
+  var photos = ALBUM_PHOTOS.filter(Boolean);
+  if (!photos.length) {
+    for (var n = 1; n <= ALBUM_COUNT; n++) {
+      photos.push(ALBUM_PHOTO_PATTERN ? ALBUM_PHOTO_PATTERN.replace(/\{nn\}/g, pad2(n)).replace(/\{n\}/g, n) : "");
+    }
+  }
+
+  var perPage = Math.max(1, Math.min(8, parseInt(PHOTOS_PER_PAGE, 10) || 4));
+  var cols = perPage <= 2 ? 1 : 2;
+  var rows = Math.ceil(perPage / cols);
+
+  var pages = []; // { index: position in faces, photos: [...] }
+
+  function photoPage(list, startIndex) {
+    var f = el("div", "face");
+    var grid = el("div", "photos");
+    grid.style.setProperty("--cols", cols);
+    grid.style.setProperty("--rows", rows);
+    var objs = list.map(function (src, i) {
+      var o = makePhoto(src, startIndex + i);
+      grid.appendChild(o.fig);
+      return o;
+    });
+    f.appendChild(grid);
+    return { face: f, photos: objs };
+  }
+
+  var faces = [coverFace(ALBUM_TITLE)];
+  for (var s = 0; s < photos.length; s += perPage) {
+    var pg = photoPage(photos.slice(s, s + perPage), s);
+    pages.push({ index: faces.length, photos: pg.photos });
+    faces.push(pg.face);
+  }
+  if (faces.length % 2 === 0) {
+    var thanks = el("div", "face");
+    thanks.appendChild(el("p", "endnote", "Thank you for 2026"));
+    faces.push(thanks);
+  }
+  faces.push(coverFace("See you in 2027"));
+
+  var leaves = [], total = faces.length / 2, pos = 0;
+  for (var k = 0; k < total; k++) {
+    var leaf = el("div", "leaf");
+    faces[2 * k].classList.add("fr");
+    faces[2 * k + 1].classList.add("rear");
+    leaf.appendChild(faces[2 * k]); leaf.appendChild(faces[2 * k + 1]);
+    book.appendChild(leaf); leaves.push(leaf);
+  }
+
+  function refreshPhotos() {
+    var center = 2 * pos; // face on the right-hand page of the current spread
+    pages.forEach(function (p) {
+      var d = p.index - center;
+      p.photos.forEach(d >= -3 && d <= 2 ? loadPhoto : unloadPhoto);
+    });
+  }
+
+  function render() {
+    leaves.forEach(function (lf, i) {
+      var flipped = i < pos;
+      lf.classList.toggle("flipped", flipped);
+      lf.style.zIndex = flipped ? i + 1 : total - i;
+    });
+    book.classList.toggle("at-start", pos === 0);
+    book.classList.toggle("at-end", pos === total);
+    prevBtn.disabled = pos === 0;
+    nextBtn.disabled = pos === total;
+    countEl.textContent = pos === 0 ? "Swipe or tap the cover" : pos === total ? "Back cover" : "Spread " + pos + " of " + (total - 1);
+    refreshPhotos();
+  }
+  function go(d) { pos = Math.max(0, Math.min(total, pos + d)); render(); }
+  render();
+
+  prevBtn.addEventListener("click", function () { go(-1); });
+  nextBtn.addEventListener("click", function () { go(1); });
+
+  /* Swipe / drag the album. Pointer capture keeps the gesture alive even if the finger or mouse leaves the book. */
+  var bx = 0, by = 0, bDown = false;
+  stage.addEventListener("dragstart", function (e) { e.preventDefault(); });
+  stage.addEventListener("pointerdown", function (e) {
+    bx = e.clientX; by = e.clientY; bDown = true;
+    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  stage.addEventListener("pointerup", function (e) {
+    if (!bDown) return; bDown = false;
+    var dx = e.clientX - bx, dy = e.clientY - by;
+    if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy)) { go(dx < 0 ? 1 : -1); return; }
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+      var r = book.getBoundingClientRect();
+      if (pos === 0) go(1);
+      else if (pos === total) go(-1);
+      else go(e.clientX > r.left + r.width / 2 ? 1 : -1);
+    }
+  });
+  stage.addEventListener("pointercancel", function () { bDown = false; });
+
+  /* ---------------- Keyboard ---------------- */
+  document.addEventListener("keydown", function (e) {
+    if (view === "album") {
+      if (e.key === "ArrowRight") go(1);
+      else if (e.key === "ArrowLeft") go(-1);
+      else if (e.key === "Escape") fromAlbum();
+    } else if (view === "letter" && (e.key === "ArrowLeft" || e.key === "Escape")) {
+      closeLetter();
+    } else if (view === "closed" && e.key === "ArrowLeft") {
+      toAlbum();
+    }
+  });
+})();
+</script>
+</body>
+</html>
