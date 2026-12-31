@@ -19,6 +19,7 @@
     --stage: #cdb4ee;
     --font: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
     --pw: min(46vw, 40vh, 420px); /* album page width */
+    --ratio: 1.3;                 /* album page height = width x ratio */
   }
 
   * { box-sizing: border-box; }
@@ -146,15 +147,16 @@
 
   /* ---------- Album book ---------- */
   #album {
-    position: fixed; inset: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
+    position: fixed; inset: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px;
     opacity: 0; visibility: hidden; transform: translate(40vw, 30vh) scale(.8);
     transition: opacity .9s ease, transform .9s cubic-bezier(.2, .9, .3, 1), visibility 0s .9s;
   }
   #album.in { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
   #album-back { position: fixed; top: 14px; left: 14px; }
-  #album .send-letter { margin-top: -10px; }
+  #album-hint { margin: -10px 0 0; color: #fff; font: .82rem var(--font); text-shadow: 0 1px 6px rgba(74,44,122,.7); }
+  #album .send-letter { margin-top: -6px; }
   .book-stage { perspective: 2000px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
-  .book { position: relative; width: calc(var(--pw) * 2); height: calc(var(--pw) * 1.3); transform-style: preserve-3d; transition: transform .9s ease; }
+  .book { position: relative; width: calc(var(--pw) * 2); height: calc(var(--pw) * var(--ratio)); transform-style: preserve-3d; transition: transform .9s ease; }
   .book.at-start { transform: translateX(calc(var(--pw) * -.5)); }
   .book.at-end { transform: translateX(calc(var(--pw) * .5)); }
   .leaf { position: absolute; top: 0; left: 50%; width: 50%; height: 100%; transform-origin: left center; transform-style: preserve-3d; transition: transform 1s ease, z-index 0s .5s; }
@@ -181,24 +183,57 @@
 
   /* Photo pages: a simple grid, size set by PHOTOS_PER_PAGE */
   .photos { flex: 1; width: 100%; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--rows), 1fr); gap: clamp(6px, 1.6vw, 14px); padding: 3px; }
-  .shot { margin: 0; min-height: 0; min-width: 0; background: rgba(201,167,238,.2); }
+  .shot { margin: 0; min-height: 0; min-width: 0; background: rgba(201,167,238,.2); cursor: zoom-in; }
   .shot:nth-child(odd) { transform: rotate(-1.2deg); }
   .shot:nth-child(even) { transform: rotate(1deg); }
+  .photos.one .shot { transform: none; }
   .shot img { width: 100%; height: 100%; object-fit: cover; display: block; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(74,44,122,.35); pointer-events: none; -webkit-user-drag: none; opacity: 0; transition: opacity .35s ease; }
+  .shot img.fit { object-fit: contain; background: #fff; }
   .shot img.ld { opacity: 1; }
-  .ph { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 1.2rem var(--font); color: var(--lilac-deep); background: rgba(201,167,238,.18); border: 2px dashed var(--lilac); border-radius: 3px; text-align: center; overflow: hidden; }
+  .ph { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 1.2rem var(--font); color: var(--lilac-deep); background: rgba(201,167,238,.18); border: 2px dashed var(--lilac); border-radius: 3px; text-align: center; overflow: hidden; cursor: default; }
   .ph small { font-size: .6rem; color: var(--muted); max-width: 90%; overflow-wrap: anywhere; line-height: 1.2; }
   .controls { display: flex; align-items: center; gap: 16px; color: #fff; text-shadow: 0 1px 6px rgba(74,44,122,.6); font: .95rem var(--font); }
   #count { min-width: 140px; text-align: center; }
 
+  /* Phones: one tall page at a time, as big as the screen allows */
+  @media (max-width: 700px) {
+    :root { --pw: min(86vw, 44vh, 400px); --ratio: 1.45; }
+    .book-stage { width: var(--pw); clip-path: inset(-60px 0 -60px 0); }
+    .book { margin-left: calc(var(--pw) * -.5); }
+    .book.show-r { transform: translateX(calc(var(--pw) * -.5)); }
+    .book.show-l { transform: translateX(calc(var(--pw) * .5)); }
+    .controls { gap: 10px; }
+    #count { min-width: 120px; }
+  }
+
+  /* ---------- Photo viewer (tap a photo) ---------- */
+  #lightbox {
+    position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+    background: rgba(40,20,70,.86); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    touch-action: none; animation: lbin .25s ease;
+  }
+  @keyframes lbin { from { opacity: 0; } to { opacity: 1; } }
+  #lb-img { max-width: 94vw; max-height: 82vh; object-fit: contain; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.5); user-select: none; -webkit-user-drag: none; transition: opacity .2s ease; }
+  #lb-close { position: absolute; top: 14px; right: 14px; }
+  .lb-nav {
+    position: absolute; top: 50%; margin-top: -24px; width: 48px; height: 48px; border-radius: 50%; cursor: pointer;
+    display: grid; place-items: center; border: 1px solid rgba(255,255,255,.6); background: rgba(138,95,199,.75);
+  }
+  .lb-nav:hover { background: rgba(110,70,175,.95); }
+  .lb-nav:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  #lb-prev { left: 12px; }
+  #lb-next { right: 12px; }
+  #lb-count { position: absolute; left: 0; right: 0; bottom: 18px; margin: 0; text-align: center; color: #fff; font: .9rem var(--font); }
+  @media (hover: none) { .lb-nav { display: none; } }
+
   @media (prefers-reduced-motion: reduce) {
-    #envelope-wrap.pop, #reader.show, .tap.nudge { animation-duration: .01s; }
+    #envelope-wrap.pop, #reader.show, .tap.nudge, #lightbox { animation-duration: .01s; }
     .leaf, .book { transition-duration: .01s; }
     .arrow-btn { animation: none; }
   }
   @media print {
     body { background: #fff; overflow: visible; }
-    #bg, #fx, #gate, #envelope-wrap, #album, .pill, .hint, .arrow-btn { display: none !important; }
+    #bg, #fx, #gate, #envelope-wrap, #album, #lightbox, .pill, .hint, .arrow-btn { display: none !important; }
     #reader { position: static; opacity: 1 !important; padding: 0; animation: none; }
     .letter { box-shadow: none; max-width: none; padding: 0; border-top: none; }
   }
@@ -291,8 +326,22 @@ Aku minta maaf udah jadi Zakeisha yang terkadang annoying, clumsy, pelupa, overt
     <span id="count" aria-live="polite"></span>
     <button class="pill solid" id="next" type="button">Next</button>
   </div>
+  <p id="album-hint">Tap a photo to see it bigger</p>
   <a class="pill send-letter" id="send-album" href="https://pseudonym.site/kiokuzie" target="_blank" rel="noopener noreferrer">Send me an anonymous letter</a>
 </section>
+
+<!-- Photo viewer -->
+<div id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <button class="pill" id="lb-close" type="button">Close</button>
+  <button class="lb-nav" id="lb-prev" type="button" aria-label="Previous photo">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+  </button>
+  <img id="lb-img" alt="">
+  <button class="lb-nav" id="lb-next" type="button" aria-label="Next photo">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+  </button>
+  <p id="lb-count"></p>
+</div>
 
 <script>
 (function () {
@@ -308,7 +357,7 @@ Aku minta maaf udah jadi Zakeisha yang terkadang annoying, clumsy, pelupa, overt
 
   // 3) Album: one big collection of photos, no months.
   var ALBUM_TITLE = "2026 Recap";
-  var PHOTOS_PER_PAGE = 4;   // 1, 2, 4, 6 or 8 photos on each page
+  var PHOTOS_PER_PAGE = 1;   // 1 = one big photo per page (best on phones). Also: 2, 4, 6 or 8
 
   // Option A: list your photos in the order you want them.
   var ALBUM_PHOTOS = ["1.JPEG", "2.JPEG", "3.JPEG", "4.JPEG", 
@@ -325,7 +374,7 @@ Aku minta maaf udah jadi Zakeisha yang terkadang annoying, clumsy, pelupa, overt
                       "45.JPEG", "46.JPEG", "47.JPEG", "48.JPEG",
                       "49.JPEG", "50.JPEG", "51.JPEG", "52.JPEG",
                       "53.JPEG", "54.JPEG", "55.JPEG", "56.JPEG",
-                      "57.JPEG", "58.JPEG", "59.JPEG", "60.JPEG",];
+                      "57.JPEG", "58.JPEG", "59.JPEG", "60.JPEG"];
 
   // Only used if the list above is empty: files named 1.jpg, 2.jpg ... ({n} = 1, 2, 3 / {nn} = 01, 02, 03)
   var ALBUM_PHOTO_PATTERN = "";
@@ -343,7 +392,9 @@ Aku minta maaf udah jadi Zakeisha yang terkadang annoying, clumsy, pelupa, overt
   var prevBtn = $("prev"), nextBtn = $("next"), countEl = $("count");
   var sendEnv = $("send-env"), sendAlbum = $("send-album");
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var single = window.matchMedia("(max-width: 700px)"); // phones: one page at a time
   var view = "gate"; // gate | unlocking | envelope | letter | closing | closed | album
+  var lbOpen = false;
 
   sendEnv.href = ANON_LETTER_URL; sendAlbum.href = ANON_LETTER_URL;
 
@@ -446,9 +497,9 @@ Aku minta maaf udah jadi Zakeisha yang terkadang annoying, clumsy, pelupa, overt
     }, 1000);
   }
 
-  // Tap / click anywhere = a firework pops right there 
+  // Tap / click anywhere = a firework pops right there (not while a photo is open)
   document.addEventListener("pointerdown", function (e) {
-    if (!running || !e.isPrimary) return;
+    if (!running || !e.isPrimary || lbOpen) return;
     burst(e.clientX, e.clientY);
     if (!reduce && Math.random() < 0.5) setTimeout(function () { burst(e.clientX + rand(-40, 40), e.clientY + rand(-40, 40), "peony"); }, 120);
   });
@@ -611,6 +662,11 @@ Aku minta maaf udah jadi Zakeisha yang terkadang annoying, clumsy, pelupa, overt
      If a file is not found, other spellings of the extension (.jpeg .JPEG .jpg .JPG .png .PNG) are tried. */
   var IMG_EXT = /\.(jpe?g|png|webp|gif)$/i;
   var ALT_EXT = [".jpeg", ".JPEG", ".jpg", ".JPG", ".png", ".PNG"];
+  var perPage = Math.max(1, Math.min(8, parseInt(PHOTOS_PER_PAGE, 10) || 1));
+  var cols = perPage <= 2 ? 1 : 2;
+  var rows = Math.ceil(perPage / cols);
+  var allPhotos = []; // every photo, in album order (used by the photo viewer)
+
   function candidates(src) {
     var out = [src];
     if (IMG_EXT.test(src)) {
@@ -639,7 +695,13 @@ Aku minta maaf udah jadi Zakeisha yang terkadang annoying, clumsy, pelupa, overt
     var fig = el("figure", "shot"), img = el("img");
     img.alt = "Photo " + (i + 1); img.draggable = false; img.decoding = "async";
     var o = { fig: fig, img: img, cands: src ? candidates(src) : [], idx: 0, state: "off", name: src ? src.split("/").pop() : "" };
-    img.onload = function () { if (o.state === "on") img.classList.add("ld"); };
+    fig.photo = o;
+    img.onload = function () {
+      if (o.state !== "on") return;
+      // one photo per page: show wide photos whole instead of cropping them
+      if (perPage === 1) img.classList.toggle("fit", img.naturalWidth >= img.naturalHeight);
+      img.classList.add("ld");
+    };
     img.onerror = function () {
       if (o.state !== "on") return;
       o.idx++;
@@ -658,20 +720,17 @@ Aku minta maaf udah jadi Zakeisha yang terkadang annoying, clumsy, pelupa, overt
     }
   }
 
-  var perPage = Math.max(1, Math.min(8, parseInt(PHOTOS_PER_PAGE, 10) || 4));
-  var cols = perPage <= 2 ? 1 : 2;
-  var rows = Math.ceil(perPage / cols);
-
   var pages = []; // { index: position in faces, photos: [...] }
 
   function photoPage(list, startIndex) {
     var f = el("div", "face");
-    var grid = el("div", "photos");
+    var grid = el("div", "photos" + (perPage === 1 ? " one" : ""));
     grid.style.setProperty("--cols", cols);
     grid.style.setProperty("--rows", rows);
     var objs = list.map(function (src, i) {
       var o = makePhoto(src, startIndex + i);
       grid.appendChild(o.fig);
+      allPhotos.push(o);
       return o;
     });
     f.appendChild(grid);
@@ -691,13 +750,21 @@ Aku minta maaf udah jadi Zakeisha yang terkadang annoying, clumsy, pelupa, overt
   }
   faces.push(coverFace("See you in 2027"));
 
-  var leaves = [], total = faces.length / 2, pos = 0;
+  var leaves = [], total = faces.length / 2, pos = 0, side = 0; // side: 0 = left page, 1 = right page (phones only)
   for (var k = 0; k < total; k++) {
     var leaf = el("div", "leaf");
     faces[2 * k].classList.add("fr");
     faces[2 * k + 1].classList.add("rear");
     leaf.appendChild(faces[2 * k]); leaf.appendChild(faces[2 * k + 1]);
     book.appendChild(leaf); leaves.push(leaf);
+  }
+  var lastFace = 2 * total - 1;
+
+  // On phones every page is one step; on wide screens every spread is one step.
+  function faceIndex() {
+    if (pos === 0) return 0;
+    if (pos === total) return lastFace;
+    return 2 * pos - 1 + side;
   }
 
   function refreshPhotos() {
@@ -709,6 +776,7 @@ Aku minta maaf udah jadi Zakeisha yang terkadang annoying, clumsy, pelupa, overt
   }
 
   function render() {
+    var sm = single.matches, open = pos > 0 && pos < total;
     leaves.forEach(function (lf, i) {
       var flipped = i < pos;
       lf.classList.toggle("flipped", flipped);
@@ -716,18 +784,87 @@ Aku minta maaf udah jadi Zakeisha yang terkadang annoying, clumsy, pelupa, overt
     });
     book.classList.toggle("at-start", pos === 0);
     book.classList.toggle("at-end", pos === total);
-    prevBtn.disabled = pos === 0;
-    nextBtn.disabled = pos === total;
-    countEl.textContent = pos === 0 ? "Swipe or tap the cover" : pos === total ? "Back cover" : "Spread " + pos + " of " + (total - 1);
+    book.classList.toggle("show-l", sm && open && side === 0);
+    book.classList.toggle("show-r", sm && open && side === 1);
+    var s = faceIndex();
+    prevBtn.disabled = sm ? s === 0 : pos === 0;
+    nextBtn.disabled = sm ? s === lastFace : pos === total;
+    if (sm) countEl.textContent = s === 0 ? "Swipe or tap the cover" : s === lastFace ? "Back cover" : "Page " + s + " of " + (lastFace - 1);
+    else countEl.textContent = pos === 0 ? "Swipe or tap the cover" : pos === total ? "Back cover" : "Spread " + pos + " of " + (total - 1);
     refreshPhotos();
   }
-  function go(d) { pos = Math.max(0, Math.min(total, pos + d)); render(); }
+
+  function go(d) {
+    if (single.matches) {
+      var s = Math.max(0, Math.min(lastFace, faceIndex() + d));
+      pos = (s + 1) >> 1;
+      side = s % 2 === 0 ? 1 : 0;
+    } else {
+      pos = Math.max(0, Math.min(total, pos + d));
+    }
+    render();
+  }
   render();
+  if (single.addEventListener) single.addEventListener("change", render); else single.addListener(render);
 
   prevBtn.addEventListener("click", function () { go(-1); });
   nextBtn.addEventListener("click", function () { go(1); });
 
-  /* Swipe / drag the album. Pointer capture keeps the gesture alive even if the finger or mouse leaves the book. */
+  /* ---------------- Photo viewer: tap a photo to see it big ---------------- */
+  var lb = $("lightbox"), lbImg = $("lb-img"), lbCount = $("lb-count"), lbIdx = 0;
+
+  function lbLoad() {
+    var o = allPhotos[lbIdx];
+    lbCount.textContent = (lbIdx + 1) + " / " + allPhotos.length;
+    lbImg.style.opacity = 0;
+    lbImg.alt = o.img.alt;
+    lbImg.onload = function () { lbImg.style.opacity = 1; };
+    lbImg.onerror = function () {
+      o.idx++;
+      if (o.idx < o.cands.length) lbImg.src = o.cands[o.idx];
+      else { showMissing(o); lbStep(1); }
+    };
+    lbImg.src = o.cands[o.idx];
+  }
+  function lbStep(d) {
+    for (var i = 0; i < allPhotos.length; i++) {
+      lbIdx = (lbIdx + d + allPhotos.length) % allPhotos.length;
+      var o = allPhotos[lbIdx];
+      if (o.state !== "failed" && o.cands.length) { lbLoad(); return; }
+    }
+    closeLightbox();
+  }
+  function openLightbox(o) {
+    lbIdx = allPhotos.indexOf(o);
+    lbOpen = true; lb.hidden = false;
+    lbLoad();
+  }
+  function closeLightbox() {
+    lbOpen = false; lb.hidden = true;
+    lbImg.onload = lbImg.onerror = null;
+    lbImg.removeAttribute("src");
+  }
+  $("lb-close").addEventListener("click", closeLightbox);
+  $("lb-prev").addEventListener("click", function () { lbStep(-1); });
+  $("lb-next").addEventListener("click", function () { lbStep(1); });
+
+  var lx = 0, ly = 0;
+  lb.addEventListener("pointerdown", function (e) { lx = e.clientX; ly = e.clientY; });
+  lb.addEventListener("pointerup", function (e) {
+    if (e.target.closest("button")) return;
+    var dx = e.clientX - lx, dy = e.clientY - ly;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) lbStep(dx < 0 ? 1 : -1);
+    else if (Math.abs(dx) < 10 && Math.abs(dy) < 10) closeLightbox();
+  });
+
+  function photoAt(x, y) {
+    var t = document.elementFromPoint(x, y);
+    var fig = t && t.closest ? t.closest(".shot") : null;
+    return fig && fig.photo && fig.photo.state !== "failed" ? fig.photo : null;
+  }
+
+  /* ---------------- Swipe / tap the album ----------------
+     Pointer capture keeps the gesture alive even if the finger or mouse leaves the book. */
   var bx = 0, by = 0, bDown = false;
   stage.addEventListener("dragstart", function (e) { e.preventDefault(); });
   stage.addEventListener("pointerdown", function (e) {
@@ -739,16 +876,27 @@ Aku minta maaf udah jadi Zakeisha yang terkadang annoying, clumsy, pelupa, overt
     var dx = e.clientX - bx, dy = e.clientY - by;
     if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy)) { go(dx < 0 ? 1 : -1); return; }
     if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
-      var r = book.getBoundingClientRect();
-      if (pos === 0) go(1);
-      else if (pos === total) go(-1);
-      else go(e.clientX > r.left + r.width / 2 ? 1 : -1);
+      var o = photoAt(e.clientX, e.clientY);
+      if (o) { openLightbox(o); return; }
+      var sm = single.matches;
+      if (sm ? faceIndex() === 0 : pos === 0) go(1);
+      else if (sm ? faceIndex() === lastFace : pos === total) go(-1);
+      else {
+        var r = (sm ? stage : book).getBoundingClientRect();
+        go(e.clientX > r.left + r.width / 2 ? 1 : -1);
+      }
     }
   });
   stage.addEventListener("pointercancel", function () { bDown = false; });
 
   /* ---------------- Keyboard ---------------- */
   document.addEventListener("keydown", function (e) {
+    if (lbOpen) {
+      if (e.key === "Escape") closeLightbox();
+      else if (e.key === "ArrowRight") lbStep(1);
+      else if (e.key === "ArrowLeft") lbStep(-1);
+      return;
+    }
     if (view === "album") {
       if (e.key === "ArrowRight") go(1);
       else if (e.key === "ArrowLeft") go(-1);
