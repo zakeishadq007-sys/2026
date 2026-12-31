@@ -1,0 +1,101 @@
+"33.JPEG", "34.JPEG", "35.JPEG", "36.JPEG", 
+"37.JPEG", "38.JPEG", "39.JPEG", "40.JPEG", 
+"41.JPEG", "42.JPEG", "43.JPEG", "44.JPEG", 
+"45.JPEG", "46.JPEG", "47.JPEG", "48.JPEG", 
+"49.JPEG", "50.JPEG", "51.JPEG", "52.JPEG", 
+"53.JPEG", "54.JPEG", "55.JPEG", "56.JPEG", 
+"57.JPEG", "58.JPEG", "59.JPEG", "60.JPEG"]; 
+
+// Only used if the list above is empty: files named 1.jpg, 2.jpg ... ({n} = 1, 2, 3 / {nn} = 01, 02, 03) 
+var ALBUM_PHOTO_PATTERN = ""; 
+var ALBUM_COUNT = 0; 
+
+// 4) Anonymous letters: the "Send me an anonymous letter" button opens this page in a new tab. 
+var ANON_LETTER_URL = "https://pseudonym.site/kiokuzie"; 
+/* ================================================== */ 
+
+function $(id) { return document.getElementById(id); } 
+var gate = $("gate"), dotsEl = $("dots"), delBtn = $("del"); 
+var wrap = $("envelope-wrap"), env = $("envelope"), tap = $("tap"); 
+var reader = $("reader"), soundBtn = $("sound"), toAlbumBtn = $("to-album"); 
+var album = $("album"), book = $("book"), stage = $("book-stage"); 
+var prevBtn = $("prev"), nextBtn = $("next"), countEl = $("count"); 
+var sendEnv = $("send-env"), sendAlbum = $("send-album"); 
+var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; 
+var single = window.matchMedia("(max-width: 700px)"); // phones: one page at a time 
+var view = "gate"; // gate | unlocking | envelope | letters | closing | closed | album 
+var lbOpen = false; 
+
+sendEnv.href = ANON_LETTER_URL; sendAlbum.href = ANON_LETTER_URL; 
+
+if (BACKGROUND_IMAGE) { 
+$("bg").style.backgroundImage = 'url("' + BACKGROUND_IMAGE.replace(/"/g, "%22") + '"), linear-gradient(160deg, #cdb4ee, #bfe3f6)'; 
+} 
+
+/* ---------------- Fireworks (auto + tap/click popup) ---------------- */ 
+var canvas = $("fx"), ctx = canvas.getContext("2d"); 
+var W = 0, H = 0, rockets = [], sparks = [], running = false, MAX = reduce ? 600 : 2600; 
+
+function resize() { 
+var dpr = window.devicePixelRatio || 1; 
+W = window.innerWidth; H = window.innerHeight; 
+canvas.width = W * dpr; canvas.height = H * dpr; 
+ctx.setTransform(dpr, 0, 0, dpr, 0, 0); 
+} 
+window.addEventListener("resize", resize); 
+resize(); 
+
+function rand(a, b) { return a + Math.random() * (b - a); } 
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; } 
+
+function color() { 
+var r = Math.random(); 
+if (r < 0.28) return "hsl(" + rand(262, 285) + ",85%,76%)"; 
+if (r < 0.52) return "hsl(" + rand(193, 205) + ",95%,72%)"; 
+if (r < 0.74) return "hsl(0.0%,100%)"; 
+if (r < 0.88) return "hsl(" + rand(315, 335) + ",95%,80%)"; 
+return "hsl(" + rand(42, 50) + ",100%,72%)"; 
+} 
+
+function launch(x) { 
+var ty = rand(0.12, 0.42) * H; 
+rockets.push({ x: x == null ? rand(0.1, 0.9) * W : x, y: H, vy: -Math.sqrt(2 * 0.18 * (H - ty)), c: color() }); 
+} 
+
+function burst(x, y, kind) { 
+kind = kind || pick(["peony", "ring", "willow", "double", "peony", "ring"]); 
+var c1 = color(), c2 = color(), i, a, s, n; 
+var red = reduce ? 0.4 : 1; 
+function add(vx, vy, c, decay, size, grav) { 
+if (sparks.length > MAX) return; 
+sparks.push({ x: x, y: y, vx: vx, vy: vy, life: 1, decay: decay, c: c, s: size, g: grav, tw: Math.random() < 0.4 }); 
+} 
+for (i = 0; i < 6; i++) add(rand(-0.6, 0.6), rand(-0.6, 0.6), "#fff", 0.06, rand(3, 6), 0); 
+
+if (kind === "peony") { 
+n = Math.round(120 * red); 
+for (i = 0; i < n; i++) { a = Math.random() * 6.2832; s = rand(1.2, 6.8); add(Math.cos(a) * s, Math.sin(a) * s, Math.random() < 0.6 ? c1 : c2, rand(0.008, 0.017), rand(1.6, 2.8), 0.05); } 
+} else if (kind === "ring") { 
+n = Math.round(80 * red); 
+for (i = 0; i < n; i++) { a = (i / n) * 6.2832; add(Math.cos(a) * 4.8, Math.sin(a) * 4.8, c1, 0.011, 2.4, 0.04); } 
+for (i = 0; i < n / 2; i++) { a = (i / (n / 2)) * 6.2832; add(Math.cos(a) * 2.6, Math.sin(a) * 2.6, c2, 0.013, 2, 0.04); } 
+} else if (kind === "willow") { 
+n = Math.round(100 * red); 
+for (i = 0; i < n; i++) { a = Math.random() * 6.2832; s = rand(1, 4.4); add(Math.cos(a) * s, Math.sin(a) * s, Math.random() < 0.7 ? "hsl(" + rand(42, 50) + ",100%,75%)" : "#fff", rand(0.004, 0.008), 2, 0.085); } 
+} else { 
+n = Math.round(60 * red); 
+for (i = 0; i < n; i++) { a = (i / n) * 6.2832; add(Math.cos(a) * 3, Math.sin(a) * 3, c1, 0.012, 2.4, 0.04); } 
+for (i = 0; i < n * 1.4; i++) { a = Math.random() * 6.2832; s = rand(3.4, 6.8); add(Math.cos(a) * s, Math.sin(a) * s, c2, rand(0.01, 0.018), 2, 0.05); } 
+} 
+} 
+
+function frame() { 
+ctx.globalCompositeOperation = "destination-out"; 
+ctx.fillStyle = "rgba(0,0,0,0.2)"; 
+ctx.fillRect(0, 0, W, H); 
+ctx.globalCompositeOperation = "lighter"; 
+
+for (var i = rockets.length - 1; i >= 0; i--) { 
+var r = rockets[i]; 
+r.y += r.vy; r.vy += 0.18; 
+ctx.fillStyle = r.c; ctx.fillRect(
