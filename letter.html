@@ -159,15 +159,23 @@
   .book { position: relative; width: calc(var(--pw) * 2); height: calc(var(--pw) * var(--ratio)); transform-style: preserve-3d; transition: transform .9s ease; }
   .book.at-start { transform: translateX(calc(var(--pw) * -.5)); }
   .book.at-end { transform: translateX(calc(var(--pw) * .5)); }
+  .book::before {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 100%; border-radius: 6px;
+    box-shadow: 0 8px 22px rgba(74,44,122,.4); transform: translateZ(-2px);
+    transition: left .9s ease, width .9s ease;
+  }
+  .book.at-start::before { left: 50%; width: 50%; }
+  .book.at-end::before { width: 50%; }
   .leaf { position: absolute; top: 0; left: 50%; width: 50%; height: 100%; transform-origin: left center; transform-style: preserve-3d; transition: transform 1s ease, z-index 0s .5s; }
   .leaf.flipped { transform: rotateY(-180deg); }
   .face {
     position: absolute; inset: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
     padding: 5%; backface-visibility: hidden; -webkit-backface-visibility: hidden;
-    background: #fff; box-shadow: 0 8px 22px rgba(74,44,122,.4);
+    background: #fff;
   }
-  .face.fr { border-radius: 0 6px 6px 0; box-shadow: inset 14px 0 14px -14px rgba(74,44,122,.4), 0 8px 22px rgba(74,44,122,.4); }
-  .face.rear { transform: rotateY(180deg); border-radius: 6px 0 0 6px; box-shadow: inset -14px 0 14px -14px rgba(74,44,122,.4), 0 8px 22px rgba(74,44,122,.4); }
+  .face.fr { border-radius: 0 6px 6px 0; box-shadow: inset 14px 0 14px -14px rgba(74,44,122,.4); }
+  .face.rear { transform: rotateY(180deg); border-radius: 6px 0 0 6px; box-shadow: inset -14px 0 14px -14px rgba(74,44,122,.4); }
+  .face.solo { padding: 7% 7% 8%; }
 
   /* Cover and back cover: the title is sized from the page width so it always stays inside the frame */
   .face.cover { background: linear-gradient(145deg, #b98fe8, #8a5fc7 55%, #6fb9e6); color: #fff; text-align: center; padding: 15%; }
@@ -197,13 +205,17 @@
 
   /* Phones: one tall page at a time, as big as the screen allows */
   @media (max-width: 700px) {
-    :root { --pw: min(86vw, 44vh, 400px); --ratio: 1.45; }
-    .book-stage { width: var(--pw); clip-path: inset(-60px 0 -60px 0); }
+    :root { --pw: min(78vw, calc((100vh - 290px) / 1.45), 360px); --ratio: 1.45; }
+    @supports (height: 100dvh) { :root { --pw: min(78vw, calc((100dvh - 290px) / 1.45), 360px); } }
+    #album { padding: 60px 0 12px; gap: 18px; }
+    #album-hint { max-width: 88vw; text-align: center; font-size: .78rem; margin-top: -6px; }
+    .book-stage { width: var(--pw); clip-path: inset(-40px 0 -40px 0); }
     .book { margin-left: calc(var(--pw) * -.5); }
     .book.show-r { transform: translateX(calc(var(--pw) * -.5)); }
     .book.show-l { transform: translateX(calc(var(--pw) * .5)); }
-    .controls { gap: 10px; }
-    #count { min-width: 120px; }
+    .controls { gap: 8px; }
+    .controls .pill { padding: 9px 14px; }
+    #count { min-width: 0; font-size: .85rem; white-space: nowrap; }
   }
 
   /* ---------- Photo viewer (tap a photo) ---------- */
@@ -299,20 +311,20 @@
     <p>Tahun inii unexpectedly so many things happen. This is half on my way to be in the 2nd year of college yet so many plot twist pass through. Some of it were done, and while others are still ongoing.</p>
 
     <p>Diakhir 2025, aku buat vision board, dimana one of my wishes adalah ketemu lebih banyak orang baru, temen baru, new experiences dan banyakin buat hal2 seru. Aku ga nyangka hal tersebut super-duper sangat-amat tercapai because thankgod I MET U GUYS!!! You don't know how you mean to me so much. Terlebih setelah masa dimana aku 
-sedikit down karena kesalahanku terlalu menggantungkan kebahagiaanku di orang yang aku sayang🥹. Adanya kamu, kalian semua nemenin aku dan bantu aku buat bener-bener sembuh... you don't know how much grateful I've met you. Tahun ini, there's so many promises I put on, dan aku minta maaf atas semua kelalaian aku karena belum bisa menepatinya. 
+sedikit down karena kesalahanku terlalu menggantungkan kebahagiaanku di orang yang aku sayang🥹. Adanya kamu, kalian semua nemenin aku dan bantu aku buat bener-bener sembuh... I don't how much grateful I've met you. Tahun ini, there's so many promises I put on, dan aku minta maaf atas semua kelalaian aku karena belum bisa menepatinya. 
 Deep down, I never meant to being ignorant, aku juga ingat atas apa yang udah aku ucapkann, but somehow, to having it fulfilled, it drains me as if I'm being drag again to that painful memories and heartbreak. 
 Aku minta maaf udah jadi Zakeisha yang terkadang annoying, clumsy, pelupa, overthinking and selfish. Aku minta maaf terkadang menumpahkan beban masalah yang seharusnya ga ada di pikiran kalian just because I've overshred it to you.
     </p>
     <p> Move ahead to 2027, aku berdoa agar kita menemukan source of our happiness, source of our strength and spark. Aku yakin keberuntungan, kebahagiaan, kesehatan, kedamaian, kepintaran, kesabaran dan rezeki akan senantiasa mengikuti kita di tahun ini juga kedepannya.
       I hope the memories we made in 2026 will be our strength to keep moving forward and to keep being better version of ourselves. I hope we can keep being each other's support system, and I hope we can keep being each other's happiness. I hope we can keep being each other's home. 
       Apapun yang kalian hadapi, semoga semesta selalu mempertemukan kalian dengan orang-orang baik, hal-hal baik dan niat yang baik. 
-      Aku juga berharap kita bisa memanggil frekuensi keberuntungan yang membuat kita memanifestasikan hal-hal yang kita inginkan. 
+      Aku juga berharap kita bisa memanggil frekuensi keberuntungan yang smembuat kita memanifestasikan hal-hal yang kita inginkan. 
       Hubungan yang lancar, komunikasi yang baik, kesehatan yang baik, rezeki yang lancar, dan kebahagiaan yang berlimpah. Semoga kita bisa menjadi pribadi yang lebih baik lagi kedepannya.
     </p>
     <p> For them who choose to leave, what a great time spending time with them. I hope all my mistake are forgiven dan aku sendiri sudah merelakan apapun yang telah terjadi.</p>
     <p> If you guys have something that you want to tell me, please don't hesitate to tell me. Aku akan selalu ada buat kalian and I'm all ears to having your stories.</p>
     <p> Zakeisha 2026 maybe the worst Zakeisha that you see this whole year, and I promise I'll try to be a new Zakeisha with her better version of herself. I think that's all from my end-year letter and nice to meet you!</p>
-    <p class="closing">xoxo,</p>
+    <p class="closing">With love,</p>
     <p>Zakeisha</p>
   </main>
   <p class="hint">Tap or click the letter to close it</p>
@@ -326,7 +338,7 @@ Aku minta maaf udah jadi Zakeisha yang terkadang annoying, clumsy, pelupa, overt
     <span id="count" aria-live="polite"></span>
     <button class="pill solid" id="next" type="button">Next</button>
   </div>
-  <p id="album-hint">Tap a photo to see it bigger</p>
+  <p id="album-hint">Swipe to turn the page. Tap a photo to see it bigger.</p>
   <a class="pill send-letter" id="send-album" href="https://pseudonym.site/kiokuzie" target="_blank" rel="noopener noreferrer">Send me an anonymous letter</a>
 </section>
 
@@ -723,7 +735,7 @@ Aku minta maaf udah jadi Zakeisha yang terkadang annoying, clumsy, pelupa, overt
   var pages = []; // { index: position in faces, photos: [...] }
 
   function photoPage(list, startIndex) {
-    var f = el("div", "face");
+    var f = el("div", "face" + (perPage === 1 ? " solo" : ""));
     var grid = el("div", "photos" + (perPage === 1 ? " one" : ""));
     grid.style.setProperty("--cols", cols);
     grid.style.setProperty("--rows", rows);
@@ -789,7 +801,7 @@ Aku minta maaf udah jadi Zakeisha yang terkadang annoying, clumsy, pelupa, overt
     var s = faceIndex();
     prevBtn.disabled = sm ? s === 0 : pos === 0;
     nextBtn.disabled = sm ? s === lastFace : pos === total;
-    if (sm) countEl.textContent = s === 0 ? "Swipe or tap the cover" : s === lastFace ? "Back cover" : "Page " + s + " of " + (lastFace - 1);
+    if (sm) countEl.textContent = s === 0 ? "Cover" : s === lastFace ? "Back cover" : "Page " + s + " of " + (lastFace - 1);
     else countEl.textContent = pos === 0 ? "Swipe or tap the cover" : pos === total ? "Back cover" : "Spread " + pos + " of " + (total - 1);
     refreshPhotos();
   }
